@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Bee Hive Simulation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+            color: #fff;
+        }
+
+        #container {
+            display: flex;
+            height: 100vh;
+        }
+
+        #canvas-container {
+            flex: 1;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+            cursor: crosshair;
+        }
+
+        #sidebar {
+            width: 320px;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: -5px 0 15px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .section {
+            margin-bottom: 25px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .section h2 {
+            font-size: 16px;
+            margin-bottom: 12px;
+            color: #ffd700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .stat-label {
+            color: #aaa;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+            color: #333;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .slider-container {
+            margin-bottom: 15px;
+        }
+
+        .slider-label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+            color: #ffd700;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #ffd700;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #ffd700;
+            cursor: pointer;
+            border: none;
+        }
+
+        .bee-role {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .role-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+
+        .queen { background: #ff1493; }
+        .forager { background: #ffd700; }
+        .nurse { background: #00ff00; }
+        .scout { background: #00bfff; }
+
+        #instructions {
+            font-size: 12px;
+            line-height: 1.6;
+            color: #aaa;
+            margin-top: 10px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ffed4e);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 8px 12px;
+            border-radius: 5px;
+            font-size: 12px;
+            pointer-events: none;
+            display: none;
+            z-index: 1000;
+            border: 1px solid #ffd700;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="canvas-container">
+            <canvas id="canvas"></canvas>
+            <div class="tooltip" id="tooltip"></div>
+        </div>
+        <div id="sidebar">
+            <h1>🐝 Bee Hive AI</h1>
+
+            <div class="section">
+                <h2>Colony Stats</h2>
+                <div class="stat">
+                    <span class="stat-label">Total Bees:</span>
+                    <span class="stat-value" id="total-bees">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Honey:</span>
+                    <span class="stat-value" id="honey">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Pollen:</span>
+                    <span class="stat-value" id="pollen">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Flowers:</span>
+                    <span class="stat-value" id="flowers">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Active Dances:</span>
+                    <span class="stat-value" id="dances">0</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-label">Time:</span>
+                    <span class="stat-value" id="time">Day</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="food-storage" style="width: 0%">0%</div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Bee Roles</h2>
+                <div class="bee-role">
+                    <div class="role-icon queen"></div>
+                    <span class="stat-label">Queen:</span>
+                    <span class="stat-value" id="queen-count" style="margin-left: auto;">1</span>
+                </div>
+                <div class="bee-role">
+                    <div class="role-icon forager"></div>
+                    <span class="stat-label">Foragers:</span>
+                    <span class="stat-value" id="forager-count" style="margin-left: auto;">0</span>
+                </div>
+                <div class="bee-role">
+                    <div class="role-icon nurse"></div>
+                    <span class="stat-label">Nurses:</span>
+                    <span class="stat-value" id="nurse-count" style="margin-left: auto;">0</span>
+                </div>
+                <div class="bee-role">
+                    <div class="role-icon scout"></div>
+                    <span class="stat-label">Scouts:</span>
+                    <span class="stat-value" id="scout-count" style="margin-left: auto;">0</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Controls</h2>
+                <div class="controls">
+                    <button onclick="simulation.addFlower()">Add Random Flower 🌸</button>
+                    <button onclick="simulation.spawnBee()">Spawn Worker Bee 🐝</button>
+                    <button onclick="simulation.togglePause()">
+                        <span id="pause-text">Pause ⏸</span>
+                    </button>
+                    <button onclick="simulation.reset()">Reset Simulation 🔄</button>
+                </div>
+
+                <div class="slider-container">
+                    <label class="slider-label">
+                        Simulation Speed: <span id="speed-value">1.0x</span>
+                    </label>
+                    <input type="range" min="0.1" max="3" step="0.1" value="1"
+                           oninput="simulation.setSpeed(this.value)">
+                </div>
+
+                <div class="slider-container">
+                    <label class="slider-label">
+                        Flower Spawn Rate
+                    </label>
+                    <input type="range" min="0" max="100" step="10" value="30"
+                           oninput="simulation.setFlowerRate(this.value)">
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Instructions</h2>
+                <div id="instructions">
+                    • Click anywhere to plant flowers<br>
+                    • Watch bees perform waggle dances<br>
+                    • Bees share flower locations via AI<br>
+                    • Scout bees explore for new flowers<br>
+                    • Foragers collect pollen & nectar<br>
+                    • Colony grows when well-fed<br>
+                    • Observe pheromone trails<br>
+                    • Day/night cycles affect behavior
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="simulation.js"></script>
+</body>
+</html>
